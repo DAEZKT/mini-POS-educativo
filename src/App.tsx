@@ -33,13 +33,13 @@ declare global {
 }
 
 const navItems: { id: Page; label: string; icon: typeof BarChart3 }[] = [
+  { id: 'sale', label: 'Nueva venta', icon: ShoppingCart },
   { id: 'dashboard', label: 'Resumen', icon: BarChart3 },
+  { id: 'publicOrders', label: 'Pedidos web', icon: Inbox },
+  { id: 'history', label: 'Ventas', icon: ClipboardList },
+  { id: 'customers', label: 'Clientes', icon: Users },
   { id: 'products', label: 'Productos', icon: Package },
   { id: 'categories', label: 'Categorías', icon: Tag },
-  { id: 'sale', label: 'Nueva venta', icon: ShoppingCart },
-  { id: 'history', label: 'Ventas', icon: ClipboardList },
-  { id: 'publicOrders', label: 'Pedidos web', icon: Inbox },
-  { id: 'customers', label: 'Clientes', icon: Users },
   { id: 'brand', label: 'Mi negocio', icon: Settings2 },
   { id: 'access', label: 'Accesos', icon: Users },
 ];
@@ -697,7 +697,7 @@ export default function App() {
   return <div className="app-shell">
     <aside className={`sidebar ${mobileNavOpen ? 'sidebar-open' : ''}`}><div className="sidebar-top"><a className="logo-lockup" href="#dashboard"><span className="brand-mark"><Store size={19} /></span><span>mini<span className="logo-light">pos</span><small>ESPACIO DE NEGOCIO</small></span></a><button className="icon-button mobile-close" onClick={() => setMobileNavOpen(false)} aria-label="Cerrar menú"><X size={19} /></button></div>
       <div className="side-business"><span className="business-avatar">{business?.name.slice(0, 1).toUpperCase() || 'M'}</span><span><strong>{business?.name || 'Mi negocio'}</strong><small>Plan emprendedor</small></span><ChevronDown size={15} /></div>
-      <div className="nav-caption">MENÚ PRINCIPAL</div>{installationAccess.role === 'admin' && <button className={`nav-link access-nav-link ${page === 'access' ? 'selected' : ''}`} onClick={() => { setPage('access'); setMobileNavOpen(false); }}><span className="nav-icon"><Users size={17} strokeWidth={1.9} /></span><span>Accesos</span></button>}<nav className="main-nav">{visibleNavItems.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-link ${page === id ? 'selected' : ''}`} onClick={() => { setPage(id); setMobileNavOpen(false); }}><span className="nav-icon"><Icon size={17} strokeWidth={1.9} /></span><span>{label}</span>{id === 'sale' && cart.length > 0 && <i>{cart.reduce((n, row) => n + row.quantity, 0)}</i>}{id === 'publicOrders' && publicOrders.filter((order) => order.status === 'pending').length > 0 && <i>{publicOrders.filter((order) => order.status === 'pending').length}</i>}</button>)}</nav>
+      <div className="nav-caption">MENÚ PRINCIPAL</div><nav className="main-nav">{visibleNavItems.map(({ id, label, icon: Icon }) => <button key={id} className={`nav-link ${page === id ? 'selected' : ''}`} onClick={() => { setPage(id); setMobileNavOpen(false); }}><span className="nav-icon"><Icon size={17} strokeWidth={1.9} /></span><span>{label}</span>{id === 'sale' && cart.length > 0 && <i>{cart.reduce((n, row) => n + row.quantity, 0)}</i>}{id === 'publicOrders' && publicOrders.filter((order) => order.status === 'pending').length > 0 && <i>{publicOrders.filter((order) => order.status === 'pending').length}</i>}</button>)}</nav>{installationAccess.role === 'admin' && <button className={`nav-link access-nav-link ${page === 'access' ? 'selected' : ''}`} onClick={() => { setPage('access'); setMobileNavOpen(false); }}><span className="nav-icon"><Users size={17} strokeWidth={1.9} /></span><span>Accesos</span></button>}
       <div className="sidebar-bottom"><div className="help-card"><strong>Un paso a la vez</strong><p>Tu negocio, organizado y listo para crecer.</p></div><button className="nav-link logout-link" disabled={loggingOut} onClick={() => void signOut()}><LogOut size={18} /><span>{loggingOut ? 'Cerrando sesión…' : 'Cerrar sesión'}</span></button><button className="sidebar-maker-credit" onClick={() => { setPage('brand'); setMobileNavOpen(false); }}>Hecho con cariño por DAEZKT <Heart size={11} fill="currentColor" /></button><small className="sidebar-version">MINI POS · EDICIÓN REGALO</small></div>
     </aside>
     {mobileNavOpen && <button className="nav-backdrop" onClick={() => setMobileNavOpen(false)} aria-label="Cerrar menú" />}
@@ -838,7 +838,7 @@ function SalePage({ products, categories, customers, customersLoading, currencyS
   const [showCategoryFilters, setShowCategoryFilters] = useState(false);
   const [mobilePanel, setMobilePanel] = useState<'catalog' | 'order'>('catalog');
   const [previewProduct, setPreviewProduct] = useState<Product | null>(null);
-  const [selectedCustomerId, setSelectedCustomerId] = useState('');
+  const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
   const [visibleProductCount, setVisibleProductCount] = useState(18);
   useEffect(() => setVisibleProductCount(18), [query, selectedCategory]);
   const categoryNames = new Map(categories.map((category) => [category.id, category.name]));
@@ -859,36 +859,51 @@ function SalePage({ products, categories, customers, customersLoading, currencyS
         {showCategoryFilters && <div className="pos-category-filters"><button className={selectedCategory === 'all' ? 'active' : ''} onClick={() => selectCategory('all')}>Todos los productos <small>{products.length}</small></button>{categoryOptions.map((category) => <button key={category.id} className={selectedCategory === category.id ? 'active' : ''} onClick={() => selectCategory(category.id)}>{category.name}<small>{products.filter((product) => product.category_id === category.id).length}</small></button>)}{products.some((product) => !product.category_id) && <button className={selectedCategory === 'uncategorized' ? 'active' : ''} onClick={() => selectCategory('uncategorized')}>Sin categoría <small>{products.filter((product) => !product.category_id).length}</small></button>}</div>}
         <div className="pos-product-scroll">{visibleProducts.length > 0 ? <div className="pos-product-grid">{displayedProducts.map((product) => <article key={product.id} className={`pos-product-card ${product.promotion_enabled ? 'pos-product-promo' : ''}`}>{product.promotion_enabled && <span className="pos-promo-badge"><Tag size={11} /> OFERTA</span>}<button type="button" className="product-placeholder image-preview-trigger" onClick={() => setPreviewProduct(product)} aria-label={`Ver imagen de ${product.name}`}>{product.image_url ? <img src={product.image_url} alt={product.name} loading="lazy" /> : <ShoppingBag size={23} />}<span className="image-preview-hint"><Eye size={14} /> Ver imagen</span></button><span className="pos-product-info"><strong>{product.name}</strong>{product.promotion_enabled && <s>{formatMoney(product.regular_price, currencySymbol)}</s>}<b>{formatMoney(priceFor(product), currencySymbol)}</b></span><button type="button" className="add-circle" onClick={() => addToCart(product)} aria-label={`Agregar ${product.name} a la venta`}><Plus size={16} /></button></article>)}</div> : <div className="pos-empty"><span className="empty-icon"><Package size={23} /></span><strong>{products.length ? 'No hay productos con esos filtros' : 'No hay productos activos'}</strong><p>{products.length ? 'Cambia la categoría o la búsqueda.' : 'Activa productos para que aparezcan aquí.'}</p>{products.length > 0 && (selectedCategory !== 'all' || query) && <button className="text-link" onClick={() => { selectCategory('all'); setQuery(''); }}>Mostrar todos</button>}</div>}</div>{displayedProducts.length < visibleProducts.length && <div className="pos-load-more"><span>Mostrando {displayedProducts.length} de {visibleProducts.length}</span><button type="button" className="button button-outline" onClick={() => setVisibleProductCount((count) => Math.min(count + 18, visibleProducts.length))}>Ver más productos <ChevronDown size={14} /></button></div>}
       </section>
-      <aside className={`cart-panel ${mobilePanel === 'catalog' ? 'mobile-hidden' : ''}`}><div className="cart-heading"><span className="cart-icon"><ShoppingCart size={18} /></span><div><h2>Tu venta</h2><p>{itemCount} artículos</p></div><span className="cart-count">{cart.length}</span></div><div className="cart-items">{cart.map(({ product, quantity }) => <div className="cart-row" key={product.id}><div className="cart-product"><strong>{product.name}</strong><small>{formatMoney(priceFor(product), currencySymbol)} c/u</small></div><div className="quantity-control"><button onClick={() => changeQuantity(product.id, -1)} aria-label="Restar una unidad">−</button><span>{quantity}</span><button onClick={() => changeQuantity(product.id, 1)} aria-label="Agregar una unidad">+</button></div><strong className="cart-line-total">{formatMoney(priceFor(product) * quantity, currencySymbol)}</strong><button type="button" className="cart-remove-item" onClick={() => changeQuantity(product.id, -quantity)} aria-label={`Quitar ${product.name} del pedido`} title="Quitar del pedido"><X size={15} /></button></div>)}{!cart.length && <div className="cart-empty"><span><ShoppingCart size={23} /></span><strong>Tu venta está vacía</strong><small>Selecciona productos para comenzar.</small></div>}</div><div className="cart-summary"><div className="cart-customer-select"><div className="cart-customer-label">Cliente <span>OPCIONAL</span></div><CartCustomerPicker customers={customers} value={selectedCustomerId} onChange={setSelectedCustomerId} disabled={customersLoading} />{customersLoading && <small>Cargando clientes…</small>}{!customersLoading && customers.length === 0 && <small>Agrega clientes desde la vista Clientes.</small>}</div><div><span>Subtotal</span><span>{formatMoney(total, currencySymbol)}</span></div><div className="cart-total"><strong>Total</strong><strong>{formatMoney(total, currencySymbol)}</strong></div><button disabled={!cart.length} className="button button-primary button-full" onClick={() => onFinalize(selectedCustomerId || null)}>Confirmar venta <ArrowUpRight size={16} /></button><small><Check size={13} /> Los precios se guardan al confirmar</small></div></aside>
+      <aside className={`cart-panel ${mobilePanel === 'catalog' ? 'mobile-hidden' : ''}`}><div className="cart-heading"><span className="cart-icon"><ShoppingCart size={18} /></span><div><h2>Tu venta</h2><p>{itemCount} artículos</p></div><span className="cart-count">{cart.length}</span></div><div className="cart-items">{cart.map(({ product, quantity }) => <div className="cart-row" key={product.id}><div className="cart-product"><strong>{product.name}</strong><small>{formatMoney(priceFor(product), currencySymbol)} c/u</small></div><div className="quantity-control"><button onClick={() => changeQuantity(product.id, -1)} aria-label="Restar una unidad">−</button><span>{quantity}</span><button onClick={() => changeQuantity(product.id, 1)} aria-label="Agregar una unidad">+</button></div><strong className="cart-line-total">{formatMoney(priceFor(product) * quantity, currencySymbol)}</strong><button type="button" className="cart-remove-item" onClick={() => changeQuantity(product.id, -quantity)} aria-label={`Quitar ${product.name} del pedido`} title="Quitar del pedido"><X size={15} /></button></div>)}{!cart.length && <div className="cart-empty"><span><ShoppingCart size={23} /></span><strong>Tu venta está vacía</strong><small>Selecciona productos para comenzar.</small></div>}</div><div className="cart-summary"><div className="cart-customer-select"><div className="cart-customer-label">Cliente <span>OBLIGATORIO</span></div><CartCustomerPicker customers={customers} value={selectedCustomerId} onChange={setSelectedCustomerId} disabled={customersLoading} />{customersLoading && <small>Cargando clientes…</small>}{!customersLoading && customers.length === 0 && <small>Agrega clientes desde la vista Clientes.</small>}</div><div><span>Subtotal</span><span>{formatMoney(total, currencySymbol)}</span></div><div className="cart-total"><strong>Total</strong><strong>{formatMoney(total, currencySymbol)}</strong></div><button disabled={!cart.length || selectedCustomerId === null || customersLoading} className="button button-primary button-full" onClick={() => onFinalize(selectedCustomerId === '' ? null : selectedCustomerId)}>Confirmar venta <ArrowUpRight size={16} /></button><small><Check size={13} /> Los precios se guardan al confirmar</small></div></aside>
     </div>
     {cart.length > 0 && mobilePanel === 'catalog' && <button className="mobile-cart-dock" onClick={() => setMobilePanel('order')}><span className="mobile-cart-dock-count">{itemCount}</span><span><small>Total de la venta</small><strong>{formatMoney(total, currencySymbol)}</strong></span><b>Ver pedido <ChevronDown size={16} /></b></button>}
     {previewProduct && <ProductPreviewModal key={previewProduct.id} product={previewProduct} currencySymbol={currencySymbol} onClose={() => setPreviewProduct(null)} />}
   </div>;
 }
 
-function CartCustomerPicker({ customers, value, onChange, disabled = false }: { customers: Customer[]; value: string; onChange: (id: string) => void; disabled?: boolean }) {
+function CartCustomerPicker({ customers, value, onChange, disabled = false }: { customers: Customer[]; value: string | null; onChange: (id: string) => void; disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [position, setPosition] = useState<{ top: number; left: number; width: number; height: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const optionsRef = useRef<HTMLDivElement>(null);
   const selected = customers.find((customer) => customer.id === value);
   const sortedCustomers = [...customers].sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
   const matches = sortedCustomers.filter((customer) => `${customer.name} ${customer.phone}`.toLocaleLowerCase('es').includes(query.trim().toLocaleLowerCase('es')));
   useEffect(() => {
     if (!open) return;
-    const closeOutside = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
+    const closeOutside = (event: PointerEvent) => { const target = event.target as Node; if (!rootRef.current?.contains(target) && !optionsRef.current?.contains(target)) setOpen(false); };
     const closeOnEscape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('keydown', closeOnEscape);
     return () => { document.removeEventListener('pointerdown', closeOutside); document.removeEventListener('keydown', closeOnEscape); };
   }, [open]);
   const choose = (customerId: string) => { onChange(customerId); setQuery(''); setOpen(false); };
+  const showOptions = () => {
+    const anchor = inputRef.current?.getBoundingClientRect();
+    if (!anchor) return;
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
+    const below = viewportHeight - anchor.bottom - 12;
+    const above = anchor.top - 12;
+    const openUp = below < 180 && above > below;
+    const height = Math.max(120, Math.min(300, openUp ? above : below));
+    setPosition({ top: openUp ? Math.max(12, anchor.top - height - 7) : anchor.bottom + 7, left: anchor.left, width: anchor.width, height });
+    setQuery('');
+    setOpen(true);
+  };
   return <div className="cart-customer-picker" ref={rootRef}>
-    <input type="text" role="combobox" aria-label="Buscar cliente" aria-expanded={open} aria-controls="cart-customer-options" autoComplete="off" disabled={disabled} placeholder="Buscar cliente…" value={open ? query : selected?.name || ''} onFocus={() => { setQuery(''); setOpen(true); }} onChange={(event) => { setQuery(event.target.value); setOpen(true); }} />
-    {open && <div className="cart-customer-options" id="cart-customer-options" role="listbox" aria-label="Clientes disponibles">
-      <button type="button" role="option" aria-selected={!value} className={!value ? 'selected' : ''} onMouseDown={(event) => event.preventDefault()} onClick={() => choose('')}><strong>Sin cliente asociado</strong></button>
+    <input ref={inputRef} type="text" role="combobox" aria-label="Buscar cliente" aria-required="true" aria-expanded={open} aria-controls="cart-customer-options" autoComplete="off" disabled={disabled} placeholder="Buscar cliente…" value={open ? query : selected?.name || (value === '' ? 'Sin cliente asociado' : '')} onFocus={showOptions} onChange={(event) => { setQuery(event.target.value); if (!open) showOptions(); }} />
+    {open && position && createPortal(<div ref={optionsRef} className="cart-customer-options" id="cart-customer-options" role="listbox" aria-label="Clientes disponibles" style={{ top: position.top, left: position.left, width: position.width, height: position.height }}>
+      <button type="button" role="option" aria-selected={value === ''} className={value === '' ? 'selected' : ''} onMouseDown={(event) => event.preventDefault()} onClick={() => choose('')}><strong>Sin cliente asociado</strong></button>
       {matches.map((customer) => <button type="button" role="option" aria-selected={customer.id === value} className={customer.id === value ? 'selected' : ''} key={customer.id} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(customer.id)}><strong>{customer.name}</strong><small>Tel: {customer.phone ? `+${customer.phone}` : 'S/T'}</small></button>)}
       {matches.length === 0 && <div className="cart-customer-no-results">No se encontraron clientes</div>}
-    </div>}
+    </div>, document.body)}
   </div>;
 }
 
