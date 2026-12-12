@@ -200,3 +200,29 @@ button,a,[role="button"],input,select,textarea{-webkit-tap-highlight-color:trans
   min-height: 0;
   object-fit: cover;
 }
+
+.content-wrap:has(.pos-page) {
+  padding-bottom: 14px;
+}
+
+.pos-layout {
+  height: calc(100dvh - 100px);
+}
+
+@media (max-width: 850px) {
+  .content-wrap:has(.pos-page:not(.pos-order-active)) {
+    padding-bottom: 14px;
+  }
+
+  .content-wrap:has(.pos-page.pos-has-mobile-cart-dock) {
+    padding-bottom: 94px;
+  }
+
+  .pos-layout {
+    height: calc(100dvh - 149px);
+  }
+
+  .pos-page.pos-has-mobile-cart-dock .pos-layout {
+    height: calc(100dvh - 229px);
+  }
+}
