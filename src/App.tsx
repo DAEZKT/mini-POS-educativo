@@ -587,7 +587,9 @@ export default function App() {
 
   const activeProducts = products.filter((p) => p.is_active);
   const filteredProducts = products.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
-  const filteredActive = activeProducts.filter((p) => p.name.toLowerCase().includes(query.toLowerCase()));
+  const filteredActive = activeProducts
+    .filter((p) => p.name.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }));
   const periodSales = useMemo(() => {
     if (period === 'all') return sales.filter((sale) => sale.status !== 'voided');
     const start = new Date();
